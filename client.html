@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tax Impact Calculator</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .header {
+      color: white;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+    }
+
+    .content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    .card h2 {
+      color: #333;
+      margin-bottom: 20px;
+      font-size: 1.5em;
+      border-bottom: 2px solid #667eea;
+      padding-bottom: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 1em;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 12px 30px;
+      border: none;
+      border-radius: 6px;
+      font-size: 1em;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .button-group button {
+      flex: 1;
+    }
+
+    .result-section {
+      display: none;
+      margin-top: 20px;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+
+    .result-section.show {
+      display: block;
+    }
+
+    .result-item {
+      margin-bottom: 15px;
+      padding: 10px;
+      background: white;
+      border-radius: 6px;
+    }
+
+    .result-label {
+      color: #666;
+      font-size: 0.9em;
+      margin-bottom: 5px;
+    }
+
+    .result-value {
+      font-size: 1.3em;
+      font-weight: 600;
+      color: #667eea;
+    }
+
+    .result-value.negative {
+      color: #e74c3c;
+    }
+
+    .result-value.positive {
+      color: #27ae60;
+    }
+
+    .result-value.neutral {
+      color: #f39c12;
+    }
+
+    .result-note {
+      color: #666;
+      font-size: 0.9em;
+      margin-top: 5px;
+      padding: 10px;
+      background: #fff9e6;
+      border-radius: 4px;
+    }
+
+    .portfolio-section {
+      grid-column: 1 / -1;
+    }
+
+    .portfolio-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .position {
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 6px;
+      border: 1px solid #e0e0e0;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .position:hover {
+      background: white;
+      border-color: #667eea;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .position-symbol {
+      font-weight: 600;
+      color: #667eea;
+      margin-bottom: 5px;
+    }
+
+    .position-stat {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9em;
+      margin: 3px 0;
+      color: #666;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #999;
+    }
+
+    .error {
+      padding: 15px;
+      background: #fee;
+      border: 1px solid #fcc;
+      border-radius: 6px;
+      color: #c33;
+      margin-bottom: 15px;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    @media (max-width: 768px) {
+      .content {
+        grid-template-columns: 1fr;
+      }
+
+      .portfolio-section {
+        grid-column: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📊 Tax Impact Calculator</h1>
+      <p>Real-time tax impact analysis for your trades</p>
+    </div>
+
+    <div class="content">
+      <!-- Portfolio Section -->
+      <div class="card portfolio-section">
+        <h2>📈 Your Portfolio</h2>
+        <div id="portfolio-loading" class="loading">Loading portfolio...</div>
+        <div id="portfolio-list" class="portfolio-list"></div>
+      </div>
+
+      <!-- Trade Simulator -->
+      <div class="card">
+        <h2>🎯 Simulate Trade</h2>
+        <div id="error" class="error"></div>
+        <div class="form-group">
+          <label for="symbol">Stock Symbol</label>
+          <select id="symbol">
+            <option value="">Select a symbol...</option>
+            <option value="AAPL">AAPL - Apple</option>
+            <option value="MSFT">MSFT - Microsoft</option>
+            <option value="TSLA">TSLA - Tesla</option>
+            <option value="GOOGL">GOOGL - Google</option>
+            <option value="NVDA">NVDA - NVIDIA</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="tradeType">Trade Type</label>
+          <select id="tradeType">
+            <option value="sell">Sell (Realize Gains)</option>
+            <option value="buy">Buy</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="quantity">Quantity (shares)</label>
+          <input type="number" id="quantity" placeholder="10" min="1">
+        </div>
+
+        <div class="form-group">
+          <label for="price">Price Per Share ($)</label>
+          <input type="number" id="price" placeholder="150.00" min="0" step="0.01">
+        </div>
+
+        <div class="button-group">
+          <button onclick="simulateTrade()">Simulate</button>
+          <button onclick="executeTrade()" style="background: linear-gradient(135deg, #27ae60 0%, #229954 100%);">Execute</button>
+        </div>
+
+        <div id="result" class="result-section">
+          <h3 style="margin-bottom: 15px; color: #333;">💡 Tax Impact Analysis</h3>
+          
+          <div id="taxImpact"></div>
+          <div id="washSale"></div>
+          <div id="timing"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3001/api';
+
+    async function loadPortfolio() {
+      try {
+        const response = await fetch(`${API_URL}/portfolio`);
+        const data = await response.json();
+
+        const list = document.getElementById('portfolio-list');
+        const loading = document.getElementById('portfolio-loading');
+        loading.style.display = 'none';
+
+        list.innerHTML = data.positions.map(pos => `
+          <div class="position" onclick="selectPosition('${pos.symbol}')">
+            <div class="position-symbol">${pos.symbol}</div>
+            <div class="position-stat">
+              <span>Shares:</span>
+              <span>${pos.shares}</span>
+            </div>
+            <div class="position-stat">
+              <span>Cost Basis:</span>
+              <span>$${pos.costBasis.toFixed(2)}</span>
+            </div>
+            <div class="position-stat">
+              <span>Current Price:</span>
+              <span>$${pos.currentPrice.toFixed(2)}</span>
+            </div>
+            <div class="position-stat">
+              <span>Gain:</span>
+              <span style="color: ${(pos.currentPrice - pos.costBasis) * pos.shares >= 0 ? '#27ae60' : '#e74c3c'}">
+                $${((pos.currentPrice - pos.costBasis) * pos.shares).toFixed(2)}
+              </span>
+            </div>
+          </div>
+        `).join('');
+
+        // Add cash balance
+        list.innerHTML += `
+          <div style="grid-column: 1 / -1; padding: 15px; background: #e8f4f8; border-radius: 6px; border: 1px solid #b3d9e8;">
+            <div style="font-weight: 600; color: #2980b9;">Cash Balance</div>
+            <div style="font-size: 1.3em; color: #2980b9; margin-top: 5px;">$${data.cashBalance.toFixed(2)}</div>
+          </div>
+        `;
+      } catch (error) {
+        console.error('Error loading portfolio:', error);
+      }
+    }
+
+    function selectPosition(symbol) {
+      document.getElementById('symbol').value = symbol;
+    }
+
+    async function simulateTrade() {
+      const symbol = document.getElementById('symbol').value;
+      const quantity = parseFloat(document.getElementById('quantity').value);
+      const price = parseFloat(document.getElementById('price').value);
+      const tradeType = document.getElementById('tradeType').value;
+
+      if (!symbol || !quantity || !price) {
+        showError('Please fill in all fields');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/simulate-trade`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol, quantity, price, tradeType }),
+        });
+
+        const data = await response.json();
+        displayResults(data);
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    async function executeTrade() {
+      const symbol = document.getElementById('symbol').value;
+      const quantity = parseFloat(document.getElementById('quantity').value);
+      const price = parseFloat(document.getElementById('price').value);
+      const tradeType = document.getElementById('tradeType').value;
+
+      if (!symbol || !quantity || !price) {
+        showError('Please fill in all fields');
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/execute-trade`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol, quantity, price, tradeType }),
+        });
+
+        const data = await response.json();
+        if (data.success) {
+          alert('Trade executed successfully!');
+          loadPortfolio();
+          displayResults(data);
+        }
+      } catch (error) {
+        showError(error.message);
+      }
+    }
+
+    function displayResults(data) {
+      const resultDiv = document.getElementById('result');
+      const { taxImpact, washSaleRisks, timingOptimization } = data;
+
+      let html = '';
+
+      // Tax Impact
+      html += `
+        <div class="result-item">
+          <div class="result-label">Capital Gain</div>
+          <div class="result-value ${taxImpact.capitalGain >= 0 ? 'positive' : 'negative'}">
+            $${taxImpact.capitalGain.toFixed(2)} (${taxImpact.gainType})
+          </div>
+          <div class="result-note">${taxImpact.note}</div>
+        </div>
+      `;
+
+      if (taxImpact.capitalGain !== 0) {
+        html += `
+          <div class="result-item">
+            <div class="result-label">Estimated Tax Liability</div>
+            <div class="result-value negative">$${taxImpact.estimatedTaxLiability.toFixed(2)} @ ${taxImpact.taxRate}</div>
+          </div>
+        `;
+      }
+
+      // Wash Sale
+      if (washSaleRisks.risk !== 'none') {
+        html += `
+          <div class="result-item" style="border-left: 3px solid #e74c3c;">
+            <div class="result-label">⚠️ Wash Sale Risk</div>
+            <div class="result-value">${washSaleRisks.risk.toUpperCase()}</div>
+            <div class="result-note">${washSaleRisks.recommendation || washSaleRisks.details}</div>
+          </div>
+        `;
+      }
+
+      // Timing
+      if (timingOptimization.strategy !== 'none') {
+        html += `
+          <div class="result-item">
+            <div class="result-label">📅 Gain Timing Strategy</div>
+            <div class="result-value ${timingOptimization.strategy === 'wait' ? 'neutral' : 'positive'}">
+              ${timingOptimization.strategy === 'wait' ? `⏳ Wait ${timingOptimization.daysUntilLongTerm} days` : '✅ Proceed'}
+            </div>
+            <div class="result-note">
+              ${timingOptimization.note || timingOptimization.taxBenefit}
+              ${timingOptimization.taxSavings ? `<br><strong>Potential Tax Savings: $${timingOptimization.taxSavings}</strong>` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('taxImpact').innerHTML = html;
+      document.getElementById('result').classList.add('show');
+    }
+
+    function showError(message) {
+      const errorDiv = document.getElementById('error');
+      errorDiv.textContent = message;
+      errorDiv.classList.add('show');
+      setTimeout(() => errorDiv.classList.remove('show'), 5000);
+    }
+
+    // Load portfolio on page load
+    loadPortfolio();
+  </script>
+</body>
+</html>

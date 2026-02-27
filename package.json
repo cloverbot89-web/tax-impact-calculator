@@ -1,0 +1,21 @@
+{
+  "name": "tax-impact-calculator",
+  "version": "0.1.0",
+  "description": "Real-time tax impact calculator for brokerage trades",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build": "cd client && npm run build",
+    "client": "cd client && npm start"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "body-parser": "^1.20.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
